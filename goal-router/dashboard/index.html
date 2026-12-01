@@ -1,0 +1,509 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.mr { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.mr h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.mr h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.mr .lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 70ch; }
+.mr .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+.mr .bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+.mr .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.mr .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.mr .big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.mr .label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.mr .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
+.mr section { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+.mr .chart { position: relative; min-height: 260px; width: 100%; }
+.mr .chart svg { display: block; width: 100%; }
+.mr .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.mr .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mr .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mr .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.mr .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.mr .tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.mr table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.mr th, .mr td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.mr th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); position: sticky; top: 0; }
+.mr td.num, .mr th.num { text-align: right; }
+.mr td.desc { min-width: 220px; max-width: 420px; }
+.mr .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); white-space: nowrap; }
+.mr .pill.warn { color: var(--color-warn); border-color: var(--color-warn); }
+.mr .pill.bad { color: var(--color-bad); border-color: var(--color-bad); }
+.mr .pill.ok { color: var(--color-ok); border-color: var(--color-ok); }
+.mr .rules { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); }
+.mr .empty { color: var(--color-fg-muted); padding: var(--cds-pad-md); }
+.mr details summary { cursor: pointer; color: var(--color-fg-muted); }
+.mr details p { max-width: 70ch; color: var(--color-fg-muted); }
+.mr .ns { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.mr .ns-main { display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+.mr .ns-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.6); line-height: 1.1; color: var(--color-ok); font-variant-numeric: tabular-nums; }
+.mr .ns-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-lg); }
+.mr .ns-row > div { display: flex; flex-direction: column; gap: 2px; }
+.mr .ns-row b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
+.mr .chart.small { min-height: 160px; }
+</style>
+
+<div class="mr">
+  <header id="top">
+    <h1>Répartition des modèles</h1>
+    <p class="lede" data-draw="takeaway">—</p>
+  </header>
+
+  <section class="ns" id="north-star">
+    <div class="ns-main">
+      <span class="label">North star · Économie réalisée par goal-router</span>
+      <span class="ns-big dash-skeleton" data-draw="nsSaved" data-source="northstar" data-field="saved" data-row="0"></span>
+      <p class="sub">Coût évité, en dollars équivalent API, sur les sous-agents lancés depuis l'installation du routeur, par rapport aux mêmes étapes exécutées sur Opus.</p>
+      <div class="ns-row">
+        <div><span class="label">Taux d'économie</span><b data-draw="nsRate" data-source="northstar" data-field="rate" data-row="0">—</b></div>
+        <div><span class="label">Avant goal-router</span><b data-draw="nsBefore" data-source="northstar" data-field="rate_before" data-row="0">—</b></div>
+        <div><span class="label">Sous-agents routés</span><b data-draw="nsCount" data-source="northstar" data-field="count" data-row="0">—</b></div>
+      </div>
+      <p class="sub" data-draw="nsNote">—</p>
+    </div>
+    <div class="ns-main">
+      <span class="label">Économie par semaine</span>
+      <div class="chart small" data-draw="nsChart" data-source="savings_week"></div>
+      <div class="legend"><span><i data-era="avant"></i>Avant goal-router</span><span><i data-era="avec"></i>Avec goal-router</span></div>
+    </div>
+  </section>
+
+  <div class="bar" id="filters">
+    <select class="dash-select" id="f-project" data-draw="projectSelect" aria-label="Projet" data-source="projects"></select>
+    <select class="dash-select" id="f-days" aria-label="Période">
+      <option value="7">7 derniers jours</option>
+      <option value="30">30 derniers jours</option>
+      <option value="90">90 derniers jours</option>
+      <option value="0">Tout l'historique</option>
+    </select>
+  </div>
+
+  <div class="tiles" id="tiles">
+    <div class="card" id="tile-cost">
+      <span class="label">Coût estimé ($ équivalent API)</span>
+      <span class="big dash-skeleton" data-draw="tCost" data-source="totals" data-field="cost" data-row="0"></span>
+      <span class="sub">Somme pondérée par modèle, pas des euros</span>
+    </div>
+    <div class="card" id="tile-opus">
+      <span class="label">Part Opus + Fable</span>
+      <span class="big dash-skeleton" data-draw="tOpus" data-source="totals" data-field="top_share" data-row="0"></span>
+      <span class="sub">Du coût estimé sur la période</span>
+    </div>
+    <div class="card" id="tile-sub">
+      <span class="label">Sous-agents lancés</span>
+      <span class="big dash-skeleton" data-draw="tSub" data-source="totals" data-field="sub_count" data-row="0"></span>
+      <span class="sub"><span data-draw="tSubCost" data-source="totals" data-field="sub_cost_share" data-row="0">—</span> du coût total</span>
+    </div>
+    <div class="card" id="tile-inherit">
+      <span class="label">Sans modèle explicite</span>
+      <span class="big dash-skeleton" data-draw="tInherit" data-source="totals" data-field="inherit_share" data-row="0"></span>
+      <span class="sub">Sous-agents qui héritent du modèle de session</span>
+    </div>
+  </div>
+
+  <div class="legend" id="legend">
+    <span><i data-family="haiku"></i>Haiku</span>
+    <span><i data-family="sonnet"></i>Sonnet</span>
+    <span><i data-family="opus"></i>Opus</span>
+    <span><i data-family="fable"></i>Fable</span>
+    <span><i data-family="other"></i>Autre</span>
+  </div>
+
+  <div class="grid2">
+    <section id="by-project">
+      <h2>Coût estimé par projet</h2>
+      <p class="sub">Session principale et sous-agents, empilés par modèle</p>
+      <div class="chart" data-draw="projChart" data-source="by_project"></div>
+    </section>
+    <section id="by-week">
+      <h2>Évolution par semaine</h2>
+      <p class="sub">Coût estimé par semaine, empilé par modèle</p>
+      <div class="chart" data-draw="weekChart" data-source="by_week"></div>
+    </section>
+  </div>
+
+  <section id="thread-split">
+    <h2>Qui consomme : session principale ou sous-agents</h2>
+    <p class="sub">Coût estimé par fil et par modèle</p>
+    <div class="tablewrap">
+      <table data-source="thread_mix" data-row-key="thread">
+        <thead><tr><th data-field="thread">Fil</th><th class="num" data-field="haiku">Haiku</th><th class="num" data-field="sonnet">Sonnet</th><th class="num" data-field="opus">Opus</th><th class="num" data-field="fable">Fable</th><th class="num" data-field="total">Total</th></tr></thead>
+        <tbody data-draw="threadTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="agent-mix">
+    <h2>Sous-agents déployés, par type et modèle</h2>
+    <p class="sub">« Demandé » vient de l'appel, « utilisé » du modèle qui a réellement répondu</p>
+    <div class="tablewrap">
+      <table data-source="agent_mix" data-row-key="key">
+        <thead><tr><th data-field="agent_type">Type de sous-agent</th><th data-field="model_requested">Demandé</th><th data-field="model_used">Utilisé</th><th class="num" data-field="count">Lancements</th><th class="num" data-field="cost">Coût estimé</th></tr></thead>
+        <tbody data-draw="mixTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="recent">
+    <h2>Derniers sous-agents</h2>
+    <p class="sub">Les 40 plus récents sur le filtre en cours</p>
+    <div class="tablewrap">
+      <table data-source="recent" data-row-key="n">
+        <thead><tr><th data-field="date">Date</th><th data-field="project">Projet</th><th data-field="agent_type">Type</th><th data-field="description">Tâche</th><th data-field="model_requested">Demandé</th><th data-field="model_used">Utilisé</th><th data-field="effort_requested">Effort</th><th class="num" data-field="cost_index">Coût</th><th class="num" data-field="savings">Économie</th></tr></thead>
+        <tbody data-draw="recentTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="guardrails">
+    <h2>Garde-fous</h2>
+    <div class="rules">
+      <span class="pill">Effort plafonné à high</span>
+      <span class="pill warn">Validation demandée avant Opus et Fable</span>
+      <span class="pill">Alerte si aucun modèle n'est précisé</span>
+    </div>
+    <p class="sub">Journal des lancements vus par le hook depuis son installation</p>
+    <div class="tablewrap">
+      <table data-source="spawns" data-row-key="ts">
+        <thead><tr><th data-field="ts">Heure</th><th data-field="project">Projet</th><th data-field="subagent_type">Type</th><th data-field="model">Modèle</th><th data-field="effort">Effort</th><th data-field="decision">Décision</th><th data-field="description">Tâche</th></tr></thead>
+        <tbody data-draw="spawnTable"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="spawn-empty" hidden>Aucun lancement journalisé pour l'instant. Le journal se remplit dès qu'une nouvelle session lance un sous-agent.</p>
+  </section>
+
+  <details id="method">
+    <summary>Comment le coût est estimé</summary>
+    <p>Le coût est un équivalent en dollars au tarif de l'API Anthropic, calculé modèle par modèle : entrée, écriture de cache (1,25 × l'entrée), lecture de cache et sortie, chacune à son prix. Par exemple, par million de tokens en entrée / sortie : Haiku 5.5 0,10 $ / 0,50 $, Sonnet 5.5 2 $ / 10 $, Opus 5.5 4 $ / 20 $, Fable 5.2 8 $ / 40 $. Les modèles hors Anthropic comptent pour zéro. Sur un abonnement, ce n'est pas un montant facturé mais une mesure fidèle de la consommation relative.</p>
+    <p>L’économie d’un sous-agent est le coût de ses tokens au tarif d’Opus 5.5, moins son coût réel. Elle est nulle pour un sous-agent qui a tourné sur Opus. Le North Star ne compte que les sous-agents lancés depuis l’installation de goal-router ; la session principale n’est pas incluse.</p>
+    <p>Les données viennent des transcripts locaux de Claude Code et du journal du hook goal-router, agrégés par le script aggregate.py.</p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const FAM = ['haiku', 'sonnet', 'opus', 'fable', 'other'];
+  const FAM_LABEL = {haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus', fable: 'Fable', other: 'Autre'};
+  window.mrColor = (f) => dash.colors[Math.max(0, FAM.indexOf(f)) % dash.colors.length];
+  window.mrFAM = FAM; window.mrLABEL = FAM_LABEL;
+  window.mrNum = (v) => { v = +v || 0; return v >= 100 ? d3.format(',.0f')(v).replace(/,/g, ' ') : d3.format('.1f')(v); };
+  window.mrPct = (v) => (v == null || isNaN(v)) ? '—' : d3.format('.0%')(v);
+  document.querySelectorAll('.mr .legend i').forEach((el) => { el.style.background = mrColor(el.dataset.family); });
+
+  function inScope(row, p) {
+    if (p.project && row.project !== p.project) return false;
+    const days = +(p.days ?? 30);
+    if (days > 0) {
+      const cut = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+      if ((row.date || '') < cut) return false;
+    }
+    return true;
+  }
+  window.mrInScope = inScope;
+
+  dash.calc('projects', {
+    inputs: ['usage'], title: 'Projets', description: 'Liste des projets présents dans les données.',
+    fn: (usage) => [...new Set(usage.map((r) => r.project))].sort().map((project) => ({project}))
+  });
+
+  dash.calc('totals', {
+    inputs: ['usage', 'subagents'], title: 'Totaux de la période', description: 'Coût estimé total, part Opus et Fable, nombre de sous-agents et part sans modèle explicite, sur le projet et la période choisis.',
+    fn: (usage, subagents) => {
+      const p = dash.params();
+      const u = usage.filter((r) => inScope(r, p));
+      const s = subagents.filter((r) => inScope(r, p));
+      const cost = d3.sum(u, (r) => +r.cost_index);
+      const top = d3.sum(u.filter((r) => r.family === 'opus' || r.family === 'fable'), (r) => +r.cost_index);
+      const sub = d3.sum(u.filter((r) => r.thread === 'subagent'), (r) => +r.cost_index);
+      const inherit = s.filter((r) => r.model_requested === 'inherit' && r.agent_type !== 'fork').length;
+      return [{cost: Math.round(cost), top_share: cost ? top / cost : null, sub_count: s.length,
+               sub_cost_share: cost ? sub / cost : null, inherit_share: s.length ? inherit / s.length : null}];
+    }
+  });
+
+  dash.calc('by_project', {
+    inputs: ['usage'], title: 'Coût par projet', description: 'Coût estimé par projet et par famille de modèle, sur la période choisie.',
+    fn: (usage) => {
+      const p = dash.params();
+      const m = new Map();
+      usage.filter((r) => inScope(r, p)).forEach((r) => {
+        const o = m.get(r.project) || {project: r.project, haiku: 0, sonnet: 0, opus: 0, fable: 0, other: 0, total: 0};
+        o[r.family] = (o[r.family] || 0) + +r.cost_index; o.total += +r.cost_index; m.set(r.project, o);
+      });
+      return [...m.values()].sort((a, b) => b.total - a.total).slice(0, 12);
+    }
+  });
+
+  dash.calc('by_week', {
+    inputs: ['usage'], title: 'Coût par semaine', description: 'Coût estimé par semaine (lundi) et par famille de modèle.',
+    fn: (usage) => {
+      const p = dash.params();
+      const m = new Map();
+      usage.filter((r) => inScope(r, p)).forEach((r) => {
+        const wk = d3.utcFormat('%Y-%m-%d')(d3.utcMonday.floor(new Date(r.date + 'T00:00:00Z')));
+        const o = m.get(wk) || {week: wk, haiku: 0, sonnet: 0, opus: 0, fable: 0, other: 0, total: 0};
+        o[r.family] = (o[r.family] || 0) + +r.cost_index; o.total += +r.cost_index; m.set(wk, o);
+      });
+      return [...m.values()].sort((a, b) => a.week < b.week ? -1 : 1);
+    }
+  });
+
+  dash.calc('thread_mix', {
+    inputs: ['usage'], title: 'Coût par fil', description: 'Coût estimé de la session principale et des sous-agents, par famille de modèle.',
+    fn: (usage) => {
+      const p = dash.params();
+      const m = new Map();
+      usage.filter((r) => inScope(r, p)).forEach((r) => {
+        const t = r.thread === 'main' ? 'Session principale' : 'Sous-agents';
+        const o = m.get(t) || {thread: t, haiku: 0, sonnet: 0, opus: 0, fable: 0, other: 0, total: 0};
+        o[r.family] = (o[r.family] || 0) + +r.cost_index; o.total += +r.cost_index; m.set(t, o);
+      });
+      return [...m.values()].map((o) => { FAM.concat('total').forEach((k) => { o[k] = Math.round(o[k] * 10) / 10; }); return o; });
+    }
+  });
+
+  dash.calc('agent_mix', {
+    inputs: ['subagents'], title: 'Sous-agents par type et modèle', description: 'Nombre de lancements et coût estimé par type de sous-agent, modèle demandé et modèle utilisé.',
+    fn: (subagents) => {
+      const p = dash.params();
+      const m = new Map();
+      subagents.filter((r) => inScope(r, p)).forEach((r) => {
+        const key = [r.agent_type, r.model_requested, r.model_used].join(' / ');
+        const o = m.get(key) || {key, agent_type: r.agent_type, model_requested: r.model_requested, model_used: r.model_used, count: 0, cost: 0};
+        o.count += 1; o.cost += +r.cost_index; m.set(key, o);
+      });
+      return [...m.values()].map((o) => ({...o, cost: Math.round(o.cost * 10) / 10})).sort((a, b) => b.cost - a.cost);
+    }
+  });
+
+  dash.calc('northstar', {
+    inputs: ['subagents'], title: 'Économie réalisée', description: 'Somme de (coût si l\u2019étape avait tourné sur Opus − coût réel) pour les sous-agents lancés depuis l\u2019installation de goal-router, et taux d\u2019économie avant et après.',
+    fn: (subagents) => {
+      const p = dash.params();
+      const s = subagents.filter((r) => inScope(r, p));
+      const after = s.filter((r) => r.era === 'avec goal-router');
+      const before = s.filter((r) => r.era !== 'avec goal-router');
+      const sum = (rows, k) => d3.sum(rows, (r) => +r[k]);
+      const cfA = sum(after, 'counterfactual'), cfB = sum(before, 'counterfactual');
+      return [{saved: Math.round(sum(after, 'savings') * 10) / 10, rate: cfA ? sum(after, 'savings') / cfA : null,
+               rate_before: cfB ? sum(before, 'savings') / cfB : null, count: after.length}];
+    }
+  });
+
+  dash.calc('savings_week', {
+    inputs: ['subagents'], title: 'Économie par semaine', description: 'Économie des sous-agents par semaine (lundi), séparée avant et après l\u2019installation de goal-router.',
+    fn: (subagents) => {
+      const p = dash.params();
+      const m = new Map();
+      subagents.filter((r) => inScope(r, p) && r.date).forEach((r) => {
+        const wk = d3.utcFormat('%Y-%m-%d')(d3.utcMonday.floor(new Date(r.date + 'T00:00:00Z')));
+        const o = m.get(wk) || {week: wk, avant: 0, avec: 0, total: 0};
+        const k = r.era === 'avec goal-router' ? 'avec' : 'avant';
+        o[k] += +r.savings; o.total += +r.savings; m.set(wk, o);
+      });
+      return [...m.values()].sort((a, b) => a.week < b.week ? -1 : 1);
+    }
+  });
+
+  dash.calc('recent', {
+    inputs: ['subagents'], title: 'Derniers sous-agents', description: 'Les 40 sous-agents les plus récents sur le projet et la période choisis.',
+    fn: (subagents) => {
+      const p = dash.params();
+      return subagents.filter((r) => inScope(r, p)).slice(0, 40).map((r, i) => ({n: String(i + 1), ...r}));
+    }
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const daysSel = document.querySelectorAll('#f-days');
+  daysSel.forEach((sel) => {
+    sel.value = String(dash.params().days ?? 30);
+    sel.addEventListener('change', () => dash.setParams({days: +sel.value}));
+  });
+
+  dash.draw('projectSelect', (sel) => {
+    const g = dash.data('projects');
+    sel.replaceChildren(new Option('Tous les projets', ''), ...(g.status === 'ok' ? g.data : []).map((r) => new Option(r.project, r.project)));
+    sel.value = dash.params().project ?? '';
+    sel.onchange = () => dash.setParams({project: sel.value || null});
+  });
+
+  function tile(name, field, fmt) {
+    dash.draw(name, (el) => {
+      const t = dash.data('totals');
+      if (t.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      el.textContent = (t.status === 'ok' && t.data && t.data[0]) ? fmt(t.data[0][field]) : '—';
+    });
+  }
+  tile('tCost', 'cost', (v) => mrNum(v));
+  tile('tOpus', 'top_share', (v) => mrPct(v));
+  tile('tSub', 'sub_count', (v) => String(v));
+  tile('tSubCost', 'sub_cost_share', (v) => mrPct(v));
+  tile('tInherit', 'inherit_share', (v) => mrPct(v));
+
+  dash.draw('takeaway', (el) => {
+    const t = dash.data('totals'); const bp = dash.data('by_project');
+    if (t.status !== 'ok' || !t.data || !t.data[0]) { el.textContent = t.status === 'loading' ? '—' : 'Les données n’ont pas pu être chargées.'; return; }
+    const r = t.data[0];
+    if (!r.cost) { el.textContent = 'Aucune activité sur cette période.'; return; }
+    const lead = bp.status === 'ok' && bp.data.length ? bp.data[0].project : null;
+    el.textContent = `Opus et Fable pèsent ${mrPct(r.top_share)} du coût estimé${lead ? `, et ${lead} est le projet le plus coûteux` : ''}. `
+      + `${mrPct(r.inherit_share)} des sous-agents partent sans modèle explicite et héritent de celui de la session.`;
+  });
+
+  function stacked(el, rows, catKey, horizontal, fmtCat) {
+    const FAM = mrFAM;
+    el.replaceChildren();
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Aucune donnée sur cette période.'; el.append(p); return; }
+    const W = el.clientWidth || 600;
+    const series = d3.stack().keys(FAM)(rows);
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+    const svg = d3.select(el).append('svg').attr('role', 'img');
+    const show = (ev, d, fam) => {
+      const box = el.getBoundingClientRect();
+      tip.textContent = `${fmtCat(d.data[catKey])} · ${mrLABEL[fam]} : ${mrNum(d[1] - d[0])} (total ${mrNum(d.data.total)})`;
+      tip.hidden = false;
+      const x = Math.min(ev.clientX - box.left + 12, W - tip.offsetWidth - 4);
+      tip.style.left = Math.max(0, x) + 'px'; tip.style.top = (ev.clientY - box.top + 12) + 'px';
+    };
+    if (horizontal) {
+      const rowH = 26, H = rows.length * rowH + 30;
+      svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('aria-label', 'Coût estimé par projet, empilé par modèle');
+      const tmp = svg.append('g');
+      const labels = rows.map((r) => r[catKey]);
+      const widths = labels.map((l) => { const t = tmp.append('text').text(l); const w = t.node().getComputedTextLength(); t.remove(); return w; });
+      tmp.remove();
+      const left = Math.min(Math.max(60, d3.max(widths) + 10), W * 0.4);
+      const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([left, W - 28]);
+      const y = d3.scaleBand().domain(labels).range([4, H - 26]).padding(0.25);
+      const fit = (t) => { const n = t.node(); const full = n.textContent; let s = full; while (s.length > 4 && n.getComputedTextLength() > left - 10) { s = s.slice(0, -1); n.textContent = s + '…'; } if (s !== full) t.append('title').text(full); };
+      svg.append('g').attr('transform', `translate(0,${H - 26})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickSizeOuter(0)).call((g) => g.select('.domain').attr('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'));
+      svg.append('g').selectAll('text').data(labels).join('text').attr('x', left - 6).attr('y', (d) => y(d) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d).each(function () { fit(d3.select(this)); });
+      series.forEach((s) => {
+        svg.append('g').selectAll('rect').data(s).join('rect')
+          .attr('x', (d) => x(d[0])).attr('width', (d) => Math.max(0, x(d[1]) - x(d[0])))
+          .attr('y', (d) => y(d.data[catKey])).attr('height', y.bandwidth())
+          .style('fill', mrColor(s.key))
+          .on('mousemove', (ev, d) => show(ev, d, s.key)).on('mouseleave', () => { tip.hidden = true; });
+      });
+    } else {
+      const H = 260, m = {l: 44, r: 8, t: 8, b: 26};
+      svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('aria-label', 'Coût estimé par semaine, empilé par modèle');
+      const x = d3.scaleBand().domain(rows.map((r) => r[catKey])).range([m.l, W - m.r]).padding(0.2);
+      const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([H - m.b, m.t]);
+      svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'));
+      const every = Math.ceil(rows.length / Math.max(1, Math.floor(W / 70)));
+      svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(x.domain().filter((_, i) => i % every === 0)).tickFormat(fmtCat).tickSizeOuter(0)).call((g) => g.select('.domain').attr('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').remove());
+      series.forEach((s) => {
+        svg.append('g').selectAll('rect').data(s).join('rect')
+          .attr('x', (d) => x(d.data[catKey])).attr('width', x.bandwidth())
+          .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])))
+          .style('fill', mrColor(s.key))
+          .on('mousemove', (ev, d) => show(ev, d, s.key)).on('mouseleave', () => { tip.hidden = true; });
+      });
+    }
+    el.append(tip);
+  }
+
+  function chartDraw(name, src, catKey, horizontal, fmtCat) {
+    dash.draw(name, (el) => {
+      const g = dash.data(src);
+      if (g.status === 'loading') { el.textContent = '—'; return; }
+      if (g.status !== 'ok') { el.replaceChildren(); const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Ce graphique n’a pas pu être chargé.'; el.append(p); return; }
+      stacked(el, g.data || [], catKey, horizontal, fmtCat);
+    });
+  }
+  const frDay = (s) => d3.utcFormat('%d/%m')(new Date(s + 'T00:00:00Z'));
+  chartDraw('projChart', 'by_project', 'project', true, (s) => s);
+  chartDraw('weekChart', 'by_week', 'week', false, frDay);
+
+  function tableDraw(name, src, cols, keyOf) {
+    dash.draw(name, (tb) => {
+      const g = dash.data(src);
+      tb.replaceChildren();
+      const msg = (txt) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length; td.className = 'empty'; td.textContent = txt; };
+      if (g.status === 'loading') return msg('Chargement…');
+      if (g.status !== 'ok') return msg('Ce tableau n’a pas pu être chargé.');
+      if (!g.data.length) return msg('Rien sur cette période.');
+      g.data.forEach((r) => {
+        const tr = tb.insertRow();
+        if (keyOf) tr.dataset.key = keyOf(r);
+        cols.forEach((c) => {
+          const td = tr.insertCell();
+          if (c.num) td.className = 'num';
+          if (c.cls) td.className = c.cls;
+          const v = r[c.f];
+          if (c.pill) { const s = document.createElement('span'); s.className = 'pill ' + (c.pill(v, r) || ''); s.textContent = c.fmt ? c.fmt(v) : (v ?? ''); td.append(s); }
+          else td.textContent = c.fmt ? c.fmt(v, r) : (v ?? '');
+        });
+      });
+    });
+  }
+  const famPill = (v) => (v === 'opus' || v === 'fable') ? 'warn' : (v === 'inherit' ? 'bad' : '');
+  const n1 = (v) => mrNum(v);
+  tableDraw('threadTable', 'thread_mix', [{f: 'thread'}, {f: 'haiku', num: 1, fmt: n1}, {f: 'sonnet', num: 1, fmt: n1}, {f: 'opus', num: 1, fmt: n1}, {f: 'fable', num: 1, fmt: n1}, {f: 'total', num: 1, fmt: n1}]);
+  tableDraw('mixTable', 'agent_mix', [{f: 'agent_type'}, {f: 'model_requested', pill: famPill}, {f: 'model_used', pill: famPill}, {f: 'count', num: 1}, {f: 'cost', num: 1, fmt: n1}]);
+  tableDraw('recentTable', 'recent', [{f: 'date', fmt: (v) => v ? frDay(v) : ''}, {f: 'project'}, {f: 'agent_type'}, {f: 'description', cls: 'desc'}, {f: 'model_requested', pill: famPill}, {f: 'model_used', pill: famPill}, {f: 'effort_requested'}, {f: 'cost_index', num: 1, fmt: n1}, {f: 'savings', num: 1, fmt: n1}]);
+  const decPill = (v) => v === 'deny' ? 'bad' : v === 'ask' ? 'warn' : 'ok';
+  const decLabel = (v) => ({allow: 'autorisé', ask: 'validation', deny: 'bloqué'}[v] || v);
+  tableDraw('spawnTable', 'spawns', [{f: 'ts', fmt: (v) => v ? d3.timeFormat('%d/%m %H:%M')(new Date(v)) : ''}, {f: 'project'}, {f: 'subagent_type'}, {f: 'model', pill: famPill}, {f: 'effort'}, {f: 'decision', pill: decPill, fmt: decLabel}, {f: 'description', cls: 'desc'}]);
+
+  const eraColor = (k) => k === 'avec' ? 'var(--color-ok)' : 'var(--cds-chart-muted)';
+  document.querySelectorAll('.mr [data-era]').forEach((el) => { el.style.background = eraColor(el.dataset.era); });
+  function nsField(name, field, fmt) {
+    dash.draw(name, (el) => {
+      const t = dash.data('northstar');
+      if (t.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      el.textContent = (t.status === 'ok' && t.data && t.data[0]) ? fmt(t.data[0][field]) : '—';
+    });
+  }
+  nsField('nsSaved', 'saved', (v) => mrNum(v));
+  nsField('nsRate', 'rate', (v) => mrPct(v));
+  nsField('nsBefore', 'rate_before', (v) => mrPct(v));
+  nsField('nsCount', 'count', (v) => String(v));
+  dash.draw('nsNote', (el) => {
+    const t = dash.data('northstar');
+    if (t.status !== 'ok' || !t.data || !t.data[0]) { el.textContent = '—'; return; }
+    const r = t.data[0];
+    if (!r.count) { el.textContent = 'Aucun sous-agent lancé depuis l\u2019installation sur ce filtre : le compteur démarre à la prochaine session routée. Le taux « avant » sert de point de comparaison.'; return; }
+    if (r.rate_before == null || r.rate == null) { el.textContent = ''; return; }
+    const d = r.rate - r.rate_before;
+    el.textContent = d >= 0 ? `Le routage économise ${mrPct(d)} de plus qu\u2019avant l\u2019installation.` : `Le routage économise ${mrPct(-d)} de moins qu\u2019avant l\u2019installation.`;
+  });
+  dash.draw('nsChart', (el) => {
+    const g = dash.data('savings_week');
+    if (g.status === 'loading') { el.textContent = '—'; return; }
+    el.replaceChildren();
+    const rows = g.status === 'ok' ? g.data : [];
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = g.status === 'ok' ? 'Aucune économie sur cette période.' : 'Ce graphique n\u2019a pas pu être chargé.'; el.append(p); return; }
+    const W = el.clientWidth || 400, H = 160, m = {l: 36, r: 8, t: 8, b: 22};
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Économie des sous-agents par semaine, avant et avec goal-router');
+    const x = d3.scaleBand().domain(rows.map((r) => r.week)).range([m.l, W - m.r]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([H - m.b, m.t]);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'));
+    const every = Math.ceil(rows.length / Math.max(1, Math.floor(W / 60)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(x.domain().filter((_, i) => i % every === 0)).tickFormat((s) => d3.utcFormat('%d/%m')(new Date(s + 'T00:00:00Z'))).tickSizeOuter(0)).call((g) => g.select('.domain').attr('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').remove());
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+    d3.stack().keys(['avant', 'avec'])(rows).forEach((s) => {
+      svg.append('g').selectAll('rect').data(s).join('rect')
+        .attr('x', (d) => x(d.data.week)).attr('width', x.bandwidth())
+        .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])))
+        .style('fill', eraColor(s.key))
+        .on('mousemove', (ev, d) => { const b = el.getBoundingClientRect(); tip.textContent = `Semaine du ${d3.utcFormat('%d/%m')(new Date(d.data.week + 'T00:00:00Z'))} : ${mrNum(d.data.total)} évités`; tip.hidden = false; tip.style.left = Math.max(0, Math.min(ev.clientX - b.left + 12, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = (ev.clientY - b.top + 12) + 'px'; })
+        .on('mouseleave', () => { tip.hidden = true; });
+    });
+    el.append(tip);
+  });
+
+  dash.onData(() => {
+    const g = dash.data('spawns');
+    const empty = g.status === 'ok' && !g.data.length;
+    document.querySelectorAll('#spawn-empty').forEach((el) => { el.hidden = !empty; });
+    document.querySelectorAll('#guardrails .tablewrap').forEach((el) => { el.hidden = empty; });
+  });
+})();
+</script>
