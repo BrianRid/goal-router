@@ -58,8 +58,9 @@ def main():
         "description": ti.get("description", ""), "background": bool(ti.get("run_in_background")),
         "decision": decision,
     }
-    with open(os.path.join(HOME, "agent-log.jsonl"), "a") as f:
-        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    if not os.environ.get("GOAL_ROUTER_DRY_RUN"):  # test d'installation : ne rien journaliser
+        with open(os.path.join(HOME, "agent-log.jsonl"), "a") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
     out = {"hookSpecificOutput": {"hookEventName": "PreToolUse"}}
     if decision != "allow":
