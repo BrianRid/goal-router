@@ -2,9 +2,11 @@
 
 Au début de chaque session, Claude découpe ta demande en étapes et choisit pour chacune :
 - **où** elle tourne : dans la conversation principale, ou dans un sous-agent ;
-- **quel modèle** (Haiku, Sonnet, Opus, Fable) et **quel effort** (low, medium, high), les moins chers qui ne dégradent pas la qualité.
+- **quel modèle** (Haiku, Sonnet, Opus, Fable) et **quel effort** (low, medium, high).
 
-Un hook garde-fou note chaque sous-agent lancé, bloque l'effort trop élevé et peut demander ta validation avant les modèles les plus chers. Un tableau de bord optionnel montre où part ta consommation.
+**Haiku d'abord, escalade sur échec.** Chaque étape démarre sur Haiku, 20 fois moins cher que Sonnet. Le plan fixe pour chacune un contrôle de sa sortie (tests, build, format, faits recoupés) : s'il échoue, l'étape est relancée un cran au-dessus (Sonnet, puis Opus ; Fable seulement après un échec d'Opus et avec ton accord). Une étape ne démarre plus haut que si une erreur de Haiku serait indétectable, irréversible, ou si elle demande trop de contexte à la fois. Le routeur lui-même tourne toujours sur Sonnet, puisque c'est lui qui écrit les contrôles.
+
+Un hook garde-fou note chaque sous-agent lancé et s'il s'agit d'une escalade, bloque l'effort trop élevé, empêche de lancer le routeur sur un autre modèle que Sonnet, rappelle la règle quand une étape démarre au-dessus de Haiku, et peut demander ta validation avant les modèles les plus chers. Un tableau de bord optionnel montre où part ta consommation.
 
 ## Prérequis
 
@@ -34,7 +36,7 @@ Tu peux relancer `./install.sh` sans risque, par exemple pour mettre à jour apr
 ## Vérifier que ça marche
 
 1. **Redémarre Claude Code** (ou ouvre une nouvelle session).
-2. Fais une demande en plusieurs étapes, par exemple « ajoute une page de contact à mon site et teste-la ». Avant de commencer, Claude doit afficher le plan du routeur : un tableau avec, pour chaque étape, où elle tourne, le modèle et l'effort.
+2. Fais une demande en plusieurs étapes, par exemple « ajoute une page de contact à mon site et teste-la ». Avant de commencer, Claude doit afficher le plan du routeur : un tableau avec, pour chaque étape, où elle tourne, le modèle de départ (Haiku sauf saut justifié), l'effort, le contrôle et ce qui déclenche une escalade.
 3. Quand un sous-agent est lancé, une ligne s'ajoute dans `~/.claude/goal-router/agent-log.jsonl`.
 
 Si aucun tableau n'apparaît, vérifie que `~/.claude/CLAUDE.md` contient bien la ligne `@GOAL-ROUTER.md`.
@@ -50,6 +52,9 @@ Tout se règle dans `~/.claude/goal-router/config.json`. Les changements s'appli
 | `max_effort` | `"high"` | Effort maximum autorisé pour un sous-agent. Au-dessus, le lancement est refusé. |
 | `ask_before_models` | `["opus", "fable"]` | Modèles pour lesquels Claude Code te demande de valider chaque sous-agent. Si ces demandes te gênent, mets `[]`. |
 | `block_models` | `[]` | Modèles interdits pour les sous-agents. |
+| `start_model` | `"haiku"` | Modèle de départ des étapes. Un sous-agent lancé plus haut sans escalade reçoit un rappel de la règle. |
+| `pinned_agents` | `{"goal-router": "sonnet"}` | Agents dont le modèle est imposé : un lancement qui en force un autre est refusé. |
+| `haiku_first_at` | date d'installation | Début de la règle « Haiku d'abord », pour le suivi des départs et des escalades dans le tableau de bord. |
 | `warn_if_no_model` | `true` | Rappelle à Claude de préciser le modèle quand il lance un sous-agent sans en indiquer. Sans modèle, un sous-agent prend celui de la session, souvent Opus. |
 | `prices_per_mtok` | tarifs API de novembre 2026 | Prix en $ par million de tokens `[entrée, sortie, lecture de cache]`, par début d'identifiant de modèle. Sert au calcul des coûts. Quelques prix de lecture de cache sont estimés à 10 % de l'entrée. |
 | `baseline_model` | `"claude-opus-5-5"` | Modèle de référence pour calculer l'économie réalisée. |

@@ -155,17 +155,41 @@
     </div>
   </section>
 
+  <section id="ladder">
+    <h2>Haiku d'abord : départs et escalades</h2>
+    <p class="sub">Lancements vus par le hook depuis la règle « départ sur Haiku, escalade sur échec ». Une escalade relance une étape un cran au-dessus après un contrôle raté.</p>
+    <p class="lede" data-draw="ladderNote">—</p>
+    <div class="tiles">
+      <div class="card" id="tile-haiku-start">
+        <span class="label">Départs sur Haiku</span>
+        <span class="big dash-skeleton" data-draw="lHaiku" data-source="ladder" data-field="haiku_starts" data-row="0"></span>
+        <span class="sub"><span data-draw="lHaikuShare" data-source="ladder" data-field="haiku_share" data-row="0">—</span> des lancements</span>
+      </div>
+      <div class="card" id="tile-escalations">
+        <span class="label">Escalades</span>
+        <span class="big dash-skeleton" data-draw="lEsc" data-source="ladder" data-field="escalations" data-row="0"></span>
+        <span class="sub">Soit <span data-draw="lEscRate" data-source="ladder" data-field="escalation_rate" data-row="0">—</span> des départs Haiku</span>
+      </div>
+      <div class="card" id="tile-direct">
+        <span class="label">Départs au-dessus de Haiku</span>
+        <span class="big dash-skeleton" data-draw="lDirect" data-source="ladder" data-field="direct_above" data-row="0"></span>
+        <span class="sub">Sonnet, Opus ou Fable sans escalade</span>
+      </div>
+    </div>
+  </section>
+
   <section id="guardrails">
     <h2>Garde-fous</h2>
     <div class="rules">
       <span class="pill">Effort plafonné à high</span>
       <span class="pill warn">Validation demandée avant Opus et Fable</span>
       <span class="pill">Alerte si aucun modèle n'est précisé</span>
+      <span class="pill ok">Départ sur Haiku, escalade sur échec</span>
     </div>
     <p class="sub">Journal des lancements vus par le hook depuis son installation</p>
     <div class="tablewrap">
       <table data-source="spawns" data-row-key="ts">
-        <thead><tr><th data-field="ts">Heure</th><th data-field="project">Projet</th><th data-field="subagent_type">Type</th><th data-field="model">Modèle</th><th data-field="effort">Effort</th><th data-field="decision">Décision</th><th data-field="description">Tâche</th></tr></thead>
+        <thead><tr><th data-field="ts">Heure</th><th data-field="project">Projet</th><th data-field="subagent_type">Type</th><th data-field="model">Modèle</th><th data-field="effort">Effort</th><th data-field="step">Étape</th><th data-field="decision">Décision</th><th data-field="description">Tâche</th></tr></thead>
         <tbody data-draw="spawnTable"></tbody>
       </table>
     </div>
@@ -273,6 +297,18 @@
         o.count += 1; o.cost += +r.cost_index; m.set(key, o);
       });
       return [...m.values()].map((o) => ({...o, cost: Math.round(o.cost * 10) / 10})).sort((a, b) => b.cost - a.cost);
+    }
+  });
+
+  dash.calc('ladder', {
+    inputs: ['spawns'], title: 'Haiku d\u2019abord', description: 'Lancements depuis la règle « départ sur Haiku » : départs sur Haiku, escalades (description contenant « escalade ») et départs directs au-dessus de Haiku, sur le projet et la période choisis.',
+    fn: (spawns) => {
+      const p = dash.params();
+      const s = spawns.filter((r) => r.rule === "haiku d'abord" && inScope({project: r.project, date: (r.ts || '').slice(0, 10)}, p));
+      const n = (k) => s.filter((r) => r.step === k).length;
+      const haiku = n('départ haiku'), esc = n('escalade');
+      return [{total: s.length, haiku_starts: haiku, escalations: esc, direct_above: n('départ au-dessus'), no_model: n('sans modèle'),
+               haiku_share: s.length ? haiku / s.length : null, escalation_rate: haiku ? esc / haiku : null}];
     }
   });
 
@@ -448,8 +484,9 @@
   tableDraw('mixTable', 'agent_mix', [{f: 'agent_type'}, {f: 'model_requested', pill: famPill}, {f: 'model_used', pill: famPill}, {f: 'count', num: 1}, {f: 'cost', num: 1, fmt: n1}]);
   tableDraw('recentTable', 'recent', [{f: 'date', fmt: (v) => v ? frDay(v) : ''}, {f: 'project'}, {f: 'agent_type'}, {f: 'description', cls: 'desc'}, {f: 'model_requested', pill: famPill}, {f: 'model_used', pill: famPill}, {f: 'effort_requested'}, {f: 'cost_index', num: 1, fmt: n1}, {f: 'savings', num: 1, fmt: n1}]);
   const decPill = (v) => v === 'deny' ? 'bad' : v === 'ask' ? 'warn' : 'ok';
+  const stepPill = (v) => v === 'escalade' ? 'warn' : v === 'départ haiku' ? 'ok' : (v === 'départ au-dessus' || v === 'sans modèle') ? 'bad' : '';
   const decLabel = (v) => ({allow: 'autorisé', ask: 'validation', deny: 'bloqué'}[v] || v);
-  tableDraw('spawnTable', 'spawns', [{f: 'ts', fmt: (v) => v ? d3.timeFormat('%d/%m %H:%M')(new Date(v)) : ''}, {f: 'project'}, {f: 'subagent_type'}, {f: 'model', pill: famPill}, {f: 'effort'}, {f: 'decision', pill: decPill, fmt: decLabel}, {f: 'description', cls: 'desc'}]);
+  tableDraw('spawnTable', 'spawns', [{f: 'ts', fmt: (v) => v ? d3.timeFormat('%d/%m %H:%M')(new Date(v)) : ''}, {f: 'project'}, {f: 'subagent_type'}, {f: 'model', pill: famPill}, {f: 'effort'}, {f: 'step', pill: stepPill}, {f: 'decision', pill: decPill, fmt: decLabel}, {f: 'description', cls: 'desc'}]);
 
   const eraColor = (k) => k === 'avec' ? 'var(--color-ok)' : 'var(--cds-chart-muted)';
   document.querySelectorAll('.mr [data-era]').forEach((el) => { el.style.background = eraColor(el.dataset.era); });
@@ -497,6 +534,31 @@
         .on('mouseleave', () => { tip.hidden = true; });
     });
     el.append(tip);
+  });
+
+  function lField(name, field, fmt) {
+    dash.draw(name, (el) => {
+      const t = dash.data('ladder');
+      if (t.status === 'loading') return;
+      el.classList.remove('dash-skeleton');
+      el.textContent = (t.status === 'ok' && t.data && t.data[0]) ? fmt(t.data[0][field]) : '—';
+    });
+  }
+  lField('lHaiku', 'haiku_starts', (v) => String(v));
+  lField('lHaikuShare', 'haiku_share', (v) => mrPct(v));
+  lField('lEsc', 'escalations', (v) => String(v));
+  lField('lEscRate', 'escalation_rate', (v) => mrPct(v));
+  lField('lDirect', 'direct_above', (v) => String(v));
+  dash.draw('ladderNote', (el) => {
+    const t = dash.data('ladder');
+    if (t.status !== 'ok' || !t.data || !t.data[0]) { el.textContent = '—'; return; }
+    const r = t.data[0];
+    if (!r.total) { el.textContent = 'Aucun lancement depuis la règle sur ce filtre.'; return; }
+    el.textContent = !r.haiku_starts
+      ? 'Aucun lancement ne démarre encore sur Haiku : la règle n\u2019est pas appliquée sur ce filtre.'
+      : r.direct_above
+        ? 'Certains lancements démarrent encore au-dessus de Haiku : ils devraient correspondre à des sauts justifiés du plan.'
+        : 'Tous les lancements démarrent sur Haiku, ou montent par escalade après un contrôle raté.';
   });
 
   dash.onData(() => {

@@ -39,16 +39,25 @@ def main():
     effort = (ti.get("effort") or "").lower() or defaults.get("effort") or None
     model_src = "appel" if ti.get("model") else ("agent" if defaults.get("model") else "hérité")
     max_effort = cfg.get("max_effort", "high")
+    start = cfg.get("start_model", "haiku")
+    escalation = "escalade" in (ti.get("description") or "").lower()
 
     decision, reason = "allow", ""
+    pinned = cfg.get("pinned_agents", {"goal-router": "sonnet"})
+    pin = pinned.get(sub.split(":")[-1])
     if sub == "fork":
         pass  # a fork always inherits the parent model
+    elif pin and ti.get("model") and ti["model"].lower() != pin:
+        decision, reason = "deny", (f"Goal-router : l'agent '{sub}' doit tourner sur {pin} (fixé dans sa définition), "
+                                    f"pas sur {ti['model']}. Relance-le sans `model` ni `effort`. "
+                                    "La règle « Haiku d'abord » vaut pour les étapes du plan, pas pour le routeur.")
     elif model and model in cfg.get("block_models", []):
         decision, reason = "deny", f"Modèle '{model}' bloqué par goal-router/config.json (block_models). Relance avec un autre modèle."
     elif effort and EFFORT_RANK.get(effort, 0) > EFFORT_RANK.get(max_effort, 2):
         decision, reason = "deny", f"Effort '{effort}' au-dessus du plafond '{max_effort}' (goal-router/config.json). Relance avec effort <= {max_effort}."
     elif model and model in cfg.get("ask_before_models", []):
-        decision, reason = "ask", f"Goal-router : sous-agent '{sub}' sur {model.upper()} (effort {effort or 'par défaut'}) — « {ti.get('description','')} ». Valider ?"
+        why = "escalade après échec" if escalation else "départ direct, sans escalade depuis haiku"
+        decision, reason = "ask", f"Goal-router : sous-agent '{sub}' sur {model.upper()} (effort {effort or 'par défaut'}, {why}) — « {ti.get('description','')} ». Valider ?"
 
     entry = {
         "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -56,7 +65,7 @@ def main():
         "project": os.path.basename((data.get("cwd") or "").rstrip("/")) or "?",
         "subagent_type": sub, "model": model or "inherit", "model_source": model_src, "effort": effort or "default",
         "description": ti.get("description", ""), "background": bool(ti.get("run_in_background")),
-        "decision": decision,
+        "decision": decision, "escalation": escalation,
     }
     if not os.environ.get("GOAL_ROUTER_DRY_RUN"):  # test d'installation : ne rien journaliser
         with open(os.path.join(HOME, "agent-log.jsonl"), "a") as f:
@@ -69,7 +78,13 @@ def main():
     elif not model and sub != "fork" and cfg.get("warn_if_no_model", True):
         out["hookSpecificOutput"]["additionalContext"] = (
             "goal-router: ce sous-agent n'a pas de `model` explicite et hérite du modèle de la session "
-            "(souvent Opus). Si l'étape a été routée, précise `model` et `effort`.")
+            f"(souvent Opus). Règle goal-router : démarre sur `model: \"{start}\"` avec un `effort` explicite, "
+            "et ne monte d'un cran que si le contrôle de l'étape échoue.")
+    elif model and model != start and sub != "fork" and not escalation and not defaults.get("model"):
+        out["hookSpecificOutput"]["additionalContext"] = (
+            f"goal-router : ce sous-agent démarre sur {model} au lieu de {start}. C'est correct seulement si le plan "
+            "indique un « saut justifié » ; sinon, la prochaine fois démarre sur haiku et n'escalade qu'après un contrôle "
+            "échoué (mets « escalade » dans la description).")
     if len(out["hookSpecificOutput"]) == 1:
         return  # rien à dire : laisser le flux normal de permissions
     print(json.dumps(out, ensure_ascii=False))

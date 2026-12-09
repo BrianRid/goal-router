@@ -122,15 +122,30 @@ subagents.sort(key=lambda r: r["date"], reverse=True)
 with open(os.path.join(out_dir, "subagents.csv"), "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=list(subagents[0].keys()) if subagents else ["date"]); w.writeheader(); w.writerows(subagents)
 
+START = cfg.get("start_model", "haiku")
+HAIKU_FIRST_AT = cfg.get("haiku_first_at", "9999")
+
+def spawn_step(e):
+    """Place du lancement dans l'échelle haiku -> sonnet -> opus -> fable."""
+    if e.get("escalation") or "escalade" in (e.get("description") or "").lower(): return "escalade"
+    if e.get("subagent_type") == "fork": return "fork"
+    if e.get("model_source") == "agent": return "modèle de l'agent"
+    m = e.get("model") or "inherit"
+    if m == "inherit": return "sans modèle"
+    return "départ haiku" if m == START else "départ au-dessus"
+
 spawns = []
 lp = os.path.join(HOME, "agent-log.jsonl")
 if os.path.exists(lp):
     for l in open(lp):
         try: e = json.loads(l)
         except Exception: continue
-        spawns.append({k: e.get(k) for k in ("ts", "project", "subagent_type", "model", "effort", "decision", "description")})
+        r = {k: e.get(k) for k in ("ts", "project", "subagent_type", "model", "effort", "decision", "description")}
+        r["step"] = spawn_step(e)
+        r["rule"] = "haiku d'abord" if (e.get("ts") or "") >= HAIKU_FIRST_AT else "avant"
+        spawns.append(r)
 with open(os.path.join(out_dir, "spawns.csv"), "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["ts", "project", "subagent_type", "model", "effort", "decision", "description"]); w.writeheader(); w.writerows(spawns[::-1])
+    w = csv.DictWriter(fh, fieldnames=["ts", "project", "subagent_type", "model", "effort", "decision", "step", "rule", "description"]); w.writeheader(); w.writerows(spawns[::-1])
 
 json.dump({"generated_at": datetime.datetime.now().isoformat(timespec="minutes"),
            "usage_rows": len(usage), "subagents": len(subagents), "spawns_logged": len(spawns),

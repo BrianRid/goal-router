@@ -1,5 +1,10 @@
 {
   "max_effort": "high",
+  "start_model": "haiku",
+  "haiku_first_at": "AAAA-MM-JJ",
+  "pinned_agents": {
+    "goal-router": "sonnet"
+  },
   "ask_before_models": [
     "opus",
     "fable"
